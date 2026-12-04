@@ -1,0 +1,6 @@
+{
+  "name": "CHAT LANKA",
+  "description": "Real-time Android messenger with end-to-end encryption, group chats, 24h status stories, voice notes, and WebRTC calling backed by Node.js, MongoDB, and Socket.IO.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

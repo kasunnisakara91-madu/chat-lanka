@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">CHAT LANKA</string>
+    <string name="tagline">CONNECT • CHAT • SHARE</string>
+    <string name="e2ee_badge">End-to-End Encrypted (ECDH P-256 + AES-256-GCM)</string>
+    <string name="otp_limitation_note">Note: Without SMS OTP verification, phone ownership is not carrier-verified. Save your recovery code for account recovery.</string>
+    <string name="permission_mic_rationale">Microphone access is required to record voice messages and place voice or video calls.</string>
+    <string name="permission_camera_rationale">Camera access is required to stream live video during video calls.</string>
+    <string name="permission_contacts_rationale">Contacts access is optional and only matches phone numbers with registered CHAT LANKA users.</string>
+    <string name="permission_notifications_rationale">Notification access alerts you to new messages and incoming calls.</string>
+</resources>
