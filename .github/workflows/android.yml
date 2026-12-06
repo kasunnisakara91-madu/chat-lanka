@@ -21,11 +21,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
-          cache-dependency-path: backend/package-lock.json
 
       - name: Install backend dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Run backend tests
         run: npm test
@@ -33,7 +36,8 @@ jobs:
   android-build:
     name: Build CHAT LANKA Android APK
     runs-on: ubuntu-latest
-    needs: backend-tests
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.daemon=false"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -47,28 +51,48 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Cache Robolectric Android SDK jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-
 
       - name: Prepare debug keystore and .env
         run: |
           if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
             base64 --decode debug.keystore.base64 > debug.keystore
           elif [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            keytool -genkeypair -noprompt -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
           if [ -n "${{ secrets.CHAT_LANKA_API_URL }}" ]; then
             echo "CHAT_LANKA_API_URL=${{ secrets.CHAT_LANKA_API_URL }}" > .env
           else
             cp .env.example .env
           fi
-          chmod +x gradlew
-
-      - name: Run Android unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+          if [ -f gradlew ]; then chmod +x gradlew; fi
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace
+          else
+            gradle :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace
+          fi
+
+      - name: Run Android unit tests
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache --stacktrace
+          else
+            gradle :app:testDebugUnitTest --no-daemon --no-configuration-cache --stacktrace
+          fi
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -90,7 +114,12 @@ jobs:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace
+          else
+            gradle :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace
+          fi
 
       - name: Upload Signed Release APK artifact
         if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
